@@ -2,8 +2,10 @@
 //
 //   movie encode chiqish.mp4            stdin'dagi xom kadrlarni siqadi
 //   movie join chiqish.mp4 ovoz.wav a.mp4 b.mp4 ...   ulab, ovoz qo'shadi
+//   movie gif chiqish.gif film.mp4      README uchun qisqa, ovozsiz parcha
 import AVFoundation
 import Accelerate
+import ImageIO
 
 let width = 1080, height = 1920, fps: Int32 = 60
 
@@ -141,9 +143,33 @@ func join(_ path: String, audio: String, parts: [String]) async throws {
   print("\(path): \(CMTimeGetSeconds(at)) s")
 }
 
+/// Quvish boshlanishidan arava bilan uchrashuvgacha bo'lgan qism.
+func gif(_ path: String, film: String) async throws {
+  let start = 10.0, length = 8.0, step = 0.1
+  let frames = AVAssetImageGenerator(asset: AVURLAsset(url: URL(fileURLWithPath: film)))
+  frames.requestedTimeToleranceBefore = .zero
+  frames.requestedTimeToleranceAfter = .zero
+  frames.maximumSize = CGSize(width: 270, height: 480)
+  let count = Int((length / step).rounded())
+  let url = URL(fileURLWithPath: path) as CFURL
+  guard let file = CGImageDestinationCreateWithURL(url, "com.compuserve.gif" as CFString, count, nil) else {
+    fail("yozib bo'lmadi")
+  }
+  let loop = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary
+  let delay = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFUnclampedDelayTime: step]] as CFDictionary
+  CGImageDestinationSetProperties(file, loop)
+  for i in 0..<count {
+    let at = CMTime(seconds: start + Double(i) * step, preferredTimescale: 600)
+    CGImageDestinationAddImage(file, try await frames.image(at: at).image, delay)
+  }
+  if !CGImageDestinationFinalize(file) { fail("gif yozilmadi") }
+  print("\(count) kadr -> \(path)")
+}
+
 let args = CommandLine.arguments
 switch args.count > 2 ? args[1] : "" {
 case "encode": encode(args[2])
 case "join" where args.count > 4: try await join(args[2], audio: args[3], parts: Array(args[4...]))
-default: fail("movie encode|join ...")
+case "gif" where args.count > 3: try await gif(args[2], film: args[3])
+default: fail("movie encode|join|gif ...")
 }

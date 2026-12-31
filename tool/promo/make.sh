@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Reklama videosini boshidan oxirigacha chiqaradi (macOS, 3-4 daqiqa).
+# Reklama videosi va README'dagi GIF'ni boshidan oxirigacha chiqaradi (macOS, 3-4 daqiqa).
 #
 #   tool/promo/make.sh [chiqish.mp4]
 set -e
@@ -25,5 +25,6 @@ python3 tool/promo/soundtrack.py $sandbox $work/sound.wav
 mkdir -p ${out:h}
 $work/movie join $work/film.mp4 $work/sound.wav $work/a.mp4 $work/b.mp4
 mv $work/film.mp4 $out
+$work/movie gif ${out:r}.gif $out
 rm -f $sandbox/promo_*.json
 rm -rf $work macos/DerivedData
