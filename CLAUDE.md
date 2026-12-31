@@ -40,12 +40,12 @@ flutter build ios --simulator --debug
 ```
 
 - Ko'rinishga tegadigan har o'zgarish simulatorda ko'riladi (iPhone 17,
-  `com.example.subwaySurfFlutter`), matn o'zgarsa uchala tilda.
+  `com.example.chaqqon`), matn o'zgarsa uchala tilda.
 - Simulatorda foydalanuvchining coin va rekordi bor. Sinovda yugurish ularni
   o'zgartiradi: avval qiymatini yozib oling, oxirida qaytaring, tanlangan
   personaj, shahar, til va ovozni ham.
 - Saqlangan qiymatni o'zgartirish: ilovani to'xtating, keyin
-  `xcrun simctl spawn <UDID> defaults write <ilova konteyneri>/Library/Preferences/com.example.subwaySurfFlutter flutter.<kalit> ...`.
+  `xcrun simctl spawn <UDID> defaults write <ilova konteyneri>/Library/Preferences/com.example.chaqqon flutter.<kalit> ...`.
   To'liq yo'l kerak: faqat bundle nomi bilan boshqa joyga yoziladi, plist faylni
   ustidan ko'chirish esa keshda qolib ketadi.
 

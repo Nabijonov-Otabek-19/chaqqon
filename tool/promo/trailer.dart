@@ -10,16 +10,16 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' hide Matrix4;
 import 'package:flutter_scene/scene.dart' hide Material;
-import 'package:subway_surf_flutter/game/character.dart';
-import 'package:subway_surf_flutter/game/chaser.dart';
-import 'package:subway_surf_flutter/game/city.dart';
-import 'package:subway_surf_flutter/game/config.dart';
-import 'package:subway_surf_flutter/game/run_simulation.dart';
-import 'package:subway_surf_flutter/game/track.dart';
-import 'package:subway_surf_flutter/scene/character_models.dart';
-import 'package:subway_surf_flutter/scene/character_rig.dart';
-import 'package:subway_surf_flutter/scene/mesh_kit.dart';
-import 'package:subway_surf_flutter/scene/world_view.dart';
+import 'package:chaqqon/game/character.dart';
+import 'package:chaqqon/game/chaser.dart';
+import 'package:chaqqon/game/city.dart';
+import 'package:chaqqon/game/config.dart';
+import 'package:chaqqon/game/run_simulation.dart';
+import 'package:chaqqon/game/track.dart';
+import 'package:chaqqon/scene/character_models.dart';
+import 'package:chaqqon/scene/character_rig.dart';
+import 'package:chaqqon/scene/mesh_kit.dart';
+import 'package:chaqqon/scene/world_view.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 const double beat = 60 / 116;

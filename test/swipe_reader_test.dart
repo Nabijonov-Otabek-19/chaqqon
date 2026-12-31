@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:subway_surf_flutter/game/swipe_reader.dart';
+import 'package:chaqqon/game/swipe_reader.dart';
 
 /// Barmoqni [steps] bo'lakda suradi va chiqqan surishlarni qaytaradi.
 List<SwipeDirection> drag(

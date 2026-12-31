@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:subway_surf_flutter/scene/model_part.dart';
-import 'package:subway_surf_flutter/scene/sculpt.dart';
+import 'package:chaqqon/scene/model_part.dart';
+import 'package:chaqqon/scene/sculpt.dart';
 import 'package:vector_math/vector_math.dart';
 
 /// [side] x [side] katakli tekis yer, z 0 dan -[side] * [step] gacha.

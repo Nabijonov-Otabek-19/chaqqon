@@ -1,9 +1,9 @@
 import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:subway_surf_flutter/game/config.dart';
-import 'package:subway_surf_flutter/scene/bazaar_models.dart';
-import 'package:subway_surf_flutter/scene/sculpt.dart';
-import 'package:subway_surf_flutter/scene/spring_models.dart';
+import 'package:chaqqon/game/config.dart';
+import 'package:chaqqon/scene/bazaar_models.dart';
+import 'package:chaqqon/scene/sculpt.dart';
+import 'package:chaqqon/scene/spring_models.dart';
 import 'package:vector_math/vector_math.dart';
 
 void main() {

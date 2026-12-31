@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:subway_surf_flutter/game/config.dart';
-import 'package:subway_surf_flutter/game/run_simulation.dart';
-import 'package:subway_surf_flutter/game/track.dart';
+import 'package:chaqqon/game/config.dart';
+import 'package:chaqqon/game/run_simulation.dart';
+import 'package:chaqqon/game/track.dart';
 
 const dt = 1 / 60;
 

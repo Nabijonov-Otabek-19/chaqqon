@@ -1,4 +1,4 @@
-package com.example.subway_surf_flutter
+package com.example.chaqqon
 
 import io.flutter.embedding.android.FlutterActivity
 

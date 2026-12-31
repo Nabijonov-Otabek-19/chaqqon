@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:subway_surf_flutter/game/app_language.dart';
-import 'package:subway_surf_flutter/game/character.dart';
-import 'package:subway_surf_flutter/game/city.dart';
-import 'package:subway_surf_flutter/game/progress_store.dart';
+import 'package:chaqqon/game/app_language.dart';
+import 'package:chaqqon/game/character.dart';
+import 'package:chaqqon/game/city.dart';
+import 'package:chaqqon/game/progress_store.dart';
 
 void main() {
   test("tanlangan personaj, shahar, coin va rekord saqlanadi", () async {

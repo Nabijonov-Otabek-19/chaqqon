@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:subway_surf_flutter/game/config.dart';
-import 'package:subway_surf_flutter/game/track.dart';
-import 'package:subway_surf_flutter/scene/camera_path.dart';
-import 'package:subway_surf_flutter/scene/passage_models.dart';
+import 'package:chaqqon/game/config.dart';
+import 'package:chaqqon/game/track.dart';
+import 'package:chaqqon/scene/camera_path.dart';
+import 'package:chaqqon/scene/passage_models.dart';
 
 void main() {
   test("introdan yugurishga o'tishda kamera ko'chada, qahramon kadrda", () {

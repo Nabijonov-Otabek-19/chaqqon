@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:subway_surf_flutter/scene/snack_act.dart';
+import 'package:chaqqon/scene/snack_act.dart';
 
 void main() {
   test("meva olinadi, tishlanadi, o'zagi tashlanadi va takrorlanadi", () {

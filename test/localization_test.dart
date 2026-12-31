@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:subway_surf_flutter/game/app_language.dart';
-import 'package:subway_surf_flutter/l10n/app_localizations.dart';
+import 'package:chaqqon/game/app_language.dart';
+import 'package:chaqqon/l10n/app_localizations.dart';
 
 void main() {
   Map<String, String> texts(AppLanguage language) {

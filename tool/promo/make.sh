@@ -7,11 +7,11 @@ setopt nonomatch
 root=${0:A:h:h:h}
 out=${1:-$root/promo/chaqqon_cinematic.mp4}
 work=$(mktemp -d)
-sandbox=~/Library/Containers/com.example.subwaySurfFlutter/Data/tmp
+sandbox=~/Library/Containers/com.example.chaqqon/Data/tmp
 cd $root
 
 flutter build macos --profile -t tool/promo/trailer.dart
-app=$root/build/macos/Build/Products/Profile/subway_surf_flutter.app/Contents/MacOS/subway_surf_flutter
+app=$root/build/macos/Build/Products/Profile/chaqqon.app/Contents/MacOS/chaqqon
 swiftc -O tool/promo/movie.swift -o $work/movie 2>/dev/null
 
 # Ikki yarmi parallel suratga olinadi.
