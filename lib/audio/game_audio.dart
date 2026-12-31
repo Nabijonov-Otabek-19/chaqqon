@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flame_audio/flame_audio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_scene/audio.dart';
@@ -36,6 +38,7 @@ class GameAudio {
   bool _musicWanted = false;
   int _coinStreak = 0;
   double _sinceCoin = 10;
+  final math.Random _random = math.Random();
 
   Future<void> load() async {
     await _guard(() async {
@@ -67,7 +70,13 @@ class GameAudio {
       _sinceCoin = 0;
       pitch = 1 + _coinStreak * 0.035;
     }
-    _shoot(clip, pitch: pitch, volume: 0.8);
+    var volume = 0.8;
+    if (event == RunEvent.laneChange) {
+      // Yo'lak eng ko'p almashadi: ovozi fonda turadi va har safar sal boshqacha.
+      volume = 0.45;
+      pitch = 0.92 + _random.nextDouble() * 0.16;
+    }
+    _shoot(clip, pitch: pitch, volume: volume);
   }
 
   /// Mirshab hushtagi.

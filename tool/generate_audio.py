@@ -42,6 +42,15 @@ def noise(duration, env, smooth, rng):
     return out
 
 
+def soften(samples, smooth):
+    """Keskin yuqori tovushlarni oladi."""
+    out, low = [], 0.0
+    for s in samples:
+        low += (s - low) * smooth
+        out.append(low)
+    return out
+
+
 def mix(*tracks):
     out = [0.0] * max(len(t) for t in tracks)
     for track in tracks:
@@ -76,7 +85,9 @@ def effects():
     save("jump.wav", tone(0.24, lambda t: 260 + 1500 * t, lambda t: math.sin(math.pi * min(1, t / 0.24)) ** 0.7,
                           ((1, 1.0), (2, 0.25))), 0.55)
     save("slide.wav", noise(0.42, lambda t: min(1, t * 30) * math.exp(-t * 6), lambda t: 0.45 - 0.7 * t, rng), 0.5)
-    save("swish.wav", noise(0.16, lambda t: math.sin(math.pi * t / 0.16), lambda t: 0.25 + 1.5 * t, rng), 0.4)
+    # Eng ko'p eshitiladigan ovoz: yengil shamol, o'rtada sal ochilib, yana so'nadi.
+    puff = lambda t: math.sin(math.pi * t / 0.16) ** 2
+    save("swish.wav", soften(noise(0.16, puff, lambda t: 0.16 + 0.12 * puff(t), rng), 0.3), 0.4)
     save("land.wav", tone(0.14, lambda t: 130 - 380 * t, lambda t: math.exp(-t * 26)), 0.55)
     save("bump.wav", mix(
         tone(0.24, lambda t: 190 - 420 * t, lambda t: math.exp(-t * 15), ((1, 1.0), (2.3, 0.5))),

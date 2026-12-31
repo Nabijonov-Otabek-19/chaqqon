@@ -5,6 +5,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'mesh_kit.dart';
+import 'model_part.dart';
 import 'snack_act.dart';
 
 /// Bir kadrda personaj qanday holatda ekani.
@@ -202,7 +203,7 @@ class CharacterRig {
   ) {
     final kit = MeshKit();
     draw(kit);
-    final node = Node(mesh: Mesh(kit.build(), material));
+    final node = kit.part(material, Detail.character, shadowFrom: 0.1).node();
     if (at != null) node.position = at;
     parent.add(node);
     return node;
@@ -517,7 +518,9 @@ class CharacterRig {
     final before = _phase;
     if (pose.running) _phase += dt * (7.5 + pose.speed * 0.42);
 
-    final airborne = pose.y > 0.001 || pose.velocityY > 0;
+    // Yashik ustida yiqilib yotgan qahramon balandda, lekin havoda emas.
+    final resting = pose.fallen && pose.velocityY == 0;
+    final airborne = (pose.y > 0.001 && !resting) || pose.velocityY > 0;
     // Sakrashda cho'ziladi, tushganda ezilib, yana tiklanadi.
     if (airborne != _wasAirborne) _squash.velocity += airborne ? 2.4 : -3.4;
     _wasAirborne = airborne;

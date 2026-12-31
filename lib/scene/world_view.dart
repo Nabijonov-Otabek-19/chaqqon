@@ -18,6 +18,12 @@ import 'intro_stall.dart';
 import 'mesh_kit.dart';
 import 'snack_act.dart';
 
+/// Sahnadagi yagona yorug'lik imkoniyati soya. Profil va release yig'ishda
+/// shaderlar faqat shu bilan tuziladi, qolgani GPU'ni band qilmaydi.
+final SceneFeatures _features = SceneFeatures.define(const {
+  SceneFeature.shadows,
+});
+
 /// Kamera qaysi ko'rinishda turishi.
 enum StageView { intro, characters, cities, run }
 
@@ -31,6 +37,11 @@ class WorldView {
     required CityKind city,
     required this._materials,
   }) {
+    // Telefon 60 kadrga ulgurmasa, tasvir o'lchami vaqtincha kichrayadi:
+    // sal xiraroq, lekin silliq.
+    scene.renderQuality
+      ..adaptive = true
+      ..minRenderScale = 0.7;
     _setUpCoins();
     _setUpSparks();
     showCity(city);
@@ -43,11 +54,12 @@ class WorldView {
       ..add(_stall.node);
   }
 
+  /// Bir vaqtda ko'pi bilan 52 ta uchraydi (200 ta yo'lda o'lchangan).
   static const int _maxCoins = 90;
   static const int _maxSparks = 48;
   static const int _maxGrains = 90;
 
-  final Scene scene = Scene();
+  final Scene scene = Scene()..features = _features;
   final SceneMaterials _materials;
   late final Map<CharacterKind, CharacterRig> _heroes = {
     for (final kind in CharacterKind.values)
@@ -62,6 +74,8 @@ class WorldView {
   final Map<CityKind, InstancedMesh> _bursts = {};
   CityStage? _city;
   late final InstancedMesh _coins;
+  final _DrawCount _coinCount = _DrawCount();
+  final Map<InstancedMesh, _DrawCount> _burstCounts = {};
   late final InstancedMesh _sparks;
   final List<_Spark> _sparkStates = [];
   late InstancedMesh _grains;
@@ -113,6 +127,7 @@ class WorldView {
       geometry: BazaarModels.coin(),
       material: _materials.gold,
     );
+    _coins.drawSelector = _coinCount.select;
     for (var i = 0; i < _maxCoins; i++) {
       _coins.addInstance(_hidden);
     }
@@ -131,6 +146,7 @@ class WorldView {
 
   InstancedMesh _burst(MeshKit kit, Material material, int count) {
     final mesh = InstancedMesh(geometry: kit.build(), material: material);
+    mesh.drawSelector = (_burstCounts[mesh] = _DrawCount()).select;
     for (var i = 0; i < count; i++) {
       mesh.addInstance(_hidden);
     }
@@ -198,7 +214,7 @@ class WorldView {
       if (_heroAirborne && !airborne) _kickSand(sim.x, 0, 16, sim.speed);
       if (sim.sliding && !airborne) _kickSand(sim.x, -0.3, 2, sim.speed);
       if (chaser.visible) {
-        final x = chaser.position(sim).x + chaser.sideOffset;
+        final x = chaser.shownX(sim);
         for (final side in guardSteps) {
           _kickSand(x + side * 0.2, chaser.gap, 6, sim.speed);
         }
@@ -233,9 +249,9 @@ class WorldView {
     _time += dt;
     _snack.update(dt, active: view == StageView.intro);
     _syncHero(sim, chaser, dt, view);
-    _stall.update(sim.distance, dt);
+    _stall.update(sim.shownDistance, dt);
     _syncMirshab(sim, chaser, dt, view);
-    _city!.update(sim.distance, sim.track.obstacles, dt);
+    _city!.update(sim.shownDistance, sim.track, dt);
     _syncCoins(sim, dt);
     _syncSand(sim, chaser, view);
     _syncBurst(_sparks, _sparkStates, dt, size: 0.09, fade: 2.2);
@@ -254,7 +270,9 @@ class WorldView {
     final hero = _heroes[_character]!;
     // Qo'ldan chiqqan meva o'z o'rnidan uchadi, shuning uchun avval tekshiriladi.
     final tossed = _snack.takeTossed();
-    if (tossed != null) _stall.toss(tossed, hero.handPosition, sim.distance);
+    if (tossed != null) {
+      _stall.toss(tossed, hero.handPosition, sim.shownDistance);
+    }
     hero.showSnack(_snack.stage);
     hero.update(
       RigPose(
@@ -290,18 +308,17 @@ class WorldView {
     final visible = chaser.visible;
     _mirshab.node.visible = visible;
     if (!visible) return;
-    final point = chaser.position(sim);
     final caught = chaser.hasCaught(sim);
     _mirshab.raisedArm = view == StageView.run ? 1 : 0;
     _mirshab.update(
       RigPose(
-        x: point.x + chaser.sideOffset,
-        y: point.y,
+        x: chaser.shownX(sim),
+        y: chaser.y,
         z: chaser.gap,
-        velocityY: point.velocityY,
+        velocityY: chaser.velocityY,
         speed: sim.speed,
         running: view == StageView.run && !caught,
-        sliding: point.sliding && !sim.crashed,
+        sliding: chaser.sliding,
         // Tutganda qahramonga qarab turadi.
         yaw: caught ? chaser.sideOffset.sign * 0.9 : 0,
       ),
@@ -311,23 +328,17 @@ class WorldView {
 
   void _syncCoins(RunSimulation sim, double dt) {
     _spin += dt * 3.6;
-    final coins = sim.track.coins;
+    final distance = sim.shownDistance;
+    var slot = 0;
     _coins.updateInstanceTransforms((transforms) {
-      var slot = 0;
-      for (final coin in coins) {
+      for (final coin in sim.track.coins) {
         if (slot >= transforms.length) break;
         if (coin.collected) continue;
-        transforms[slot++].setFromTranslationRotation(
-          vm.Vector3(coin.x, coin.y, sim.distance - coin.distance),
-          vm.Quaternion.axisAngle(
-            vm.Vector3(0, 1, 0),
-            _spin + coin.distance * 0.18,
-          ),
-        );
+        transforms[slot++]
+          ..setRotationY(_spin + coin.distance * 0.18)
+          ..setTranslationRaw(coin.x, coin.y, distance - coin.distance);
       }
-      for (; slot < transforms.length; slot++) {
-        transforms[slot].setFrom(_hidden);
-      }
+      _coinCount.hideRest(transforms, slot);
     }, recomputeWinding: false);
   }
 
@@ -344,12 +355,10 @@ class WorldView {
       spark.position.addScaled(spark.velocity, dt);
     }
     states.removeWhere((s) => s.life <= 0);
+    final count = _burstCounts[mesh]!;
+    if (states.isEmpty && count.value == 0) return;
     mesh.updateInstanceTransforms((transforms) {
-      for (var i = 0; i < transforms.length; i++) {
-        if (i >= states.length) {
-          transforms[i].setFrom(_hidden);
-          continue;
-        }
+      for (var i = 0; i < states.length; i++) {
         final spark = states[i];
         transforms[i].setFromTranslationRotationScale(
           spark.position,
@@ -357,6 +366,7 @@ class WorldView {
           vm.Vector3.all(size * spark.life + 0.005),
         );
       }
+      count.hideRest(transforms, states.length);
     }, recomputeWinding: false);
   }
 
@@ -384,11 +394,14 @@ class WorldView {
     _shake = math.max(0, _shake - dt * 1.6);
 
     final t = _cameraBlend * _cameraBlend * (3 - 2 * _cameraBlend);
+    final arch =
+        t * CameraPath.archBlend(sim.shownDistance, sim.track.passages);
     final path = CameraPath.at(
       run: t,
       select: _selectBlend,
       chase: _chaseBlend,
       city: _cityBlend,
+      arch: arch,
     );
     final wobble = _shake * 0.28;
     final offset = vm.Vector3(
@@ -397,16 +410,39 @@ class WorldView {
       0,
     );
     // O'tish paytida nigoh qahramonning o'zida, yugurishda silliq ergashadi.
-    final lookX = sim.x * (1 - t) + _cameraX * 0.8 * t;
+    // Arka ostida kamera to'liq qahramon ortiga o'tadi, yonidagi ustun
+    // ko'rinishni to'smaydi.
+    final follow = 0.72 + 0.28 * arch;
+    final lookX = sim.x * (1 - t) + _cameraX * (0.8 + 0.2 * arch) * t;
     camera
       ..position =
           path.position +
-          vm.Vector3(_cameraX * 0.72, sim.y * 0.22 * t, 0) +
+          vm.Vector3(_cameraX * follow, sim.y * (0.22 - 0.1 * arch) * t, 0) +
           offset
       ..target = path.target + vm.Vector3(lookX, 0, 0) + offset;
   }
 
   void dispose() => scene.dispose();
+}
+
+/// Nusxalardan boshidagi nechtasi chizilishi: qolganlari GPU'ga berilmaydi.
+class _DrawCount {
+  int value = 0;
+  MeshDrawSelection _selection = const MeshDrawSelection(instanceCount: 1);
+
+  MeshDrawSelection select(MeshDrawContext context) => _selection;
+
+  /// Bo'shagan joylar chegara hisobiga ham kirmasligi uchun yashiriladi.
+  void hideRest(List<vm.Matrix4> transforms, int used) {
+    for (var i = used; i < value; i++) {
+      transforms[i].setFrom(WorldView._hidden);
+    }
+    if (used == value) return;
+    value = used;
+    // Kamida bittasi (yashirini) chiziladi: shunda shader yuklash paytida
+    // tayyorlanadi, birinchi coin olinganda kadr to'xtab qolmaydi.
+    _selection = MeshDrawSelection(instanceCount: math.max(1, used));
+  }
 }
 
 class _Spark {

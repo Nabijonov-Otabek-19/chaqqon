@@ -409,6 +409,32 @@ abstract final class SpringModels {
     }
   }
 
+  /// Yo'l ustidagi arkaning chetlari va tepasiga chirmashgan gullar.
+  static void passageVines(MeshKit k, double outer, double top) {
+    final random = math.Random(8);
+    for (var i = 0; i < 110; i++) {
+      final side = i.isEven ? 1.0 : -1.0;
+      // Pastda qalin, tepada siyrak; ravoqlar oldi ochiq qoladi.
+      final climb = i % 3 > 0;
+      final x = climb
+          ? side * (outer - random.nextDouble() * 0.34)
+          : side * random.nextDouble() * outer;
+      final y = climb
+          ? top * math.pow(random.nextDouble(), 1.3)
+          : top + 0.02 + random.nextDouble() * 0.16;
+      final r = 0.09 + random.nextDouble() * 0.1;
+      k.ball(
+        vm.Vector3(x, y, 0.08 + random.nextDouble() * 0.06),
+        vm.Vector3(r, r, 0.08),
+        i % 5 == 0
+            ? (i % 10 == 0 ? _pink : _white)
+            : BazaarModels.vary(i % 4 < 2 ? _leaf : _leafDark, random, 0.2),
+        segments: 7,
+        rings: 4,
+      );
+    }
+  }
+
   /// Darvozaga chirmashgan gulli tok.
   static void gateVines(MeshKit k, double z) {
     final random = math.Random(3);

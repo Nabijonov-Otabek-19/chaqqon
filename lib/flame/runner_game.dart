@@ -10,7 +10,7 @@ import '../game/chaser.dart';
 import '../game/city.dart';
 import '../game/progress_store.dart';
 import '../game/run_simulation.dart';
-import '../l10n/app_localizations.dart';
+import '../game/swipe_reader.dart';
 import '../scene/world_view.dart';
 import 'hud.dart';
 
@@ -21,6 +21,7 @@ enum GamePhase {
   settings,
   running,
   paused,
+  countdown,
   crashed,
   gameOver,
 }
@@ -40,10 +41,14 @@ class RunnerGame extends FlameGame with PanDetector, KeyboardEvents {
   static const settingsOverlay = 'settings';
   static const runOverlay = 'run';
   static const pauseOverlay = 'pause';
+  static const countdownOverlay = 'countdown';
   static const gameOverOverlay = 'gameOver';
 
-  static const double _swipeThreshold = 22;
   static const double _crashPause = 1.6;
+
+  /// Pauzadan keyingi sanoq: nechta raqam va har biri qancha turadi.
+  static const int _countFrom = 3;
+  static const double _countStep = 0.7;
 
   final WorldView worldView;
   final GameAudio audio;
@@ -57,13 +62,13 @@ class RunnerGame extends FlameGame with PanDetector, KeyboardEvents {
   GamePhase phase = GamePhase.intro;
   bool newRecord = false;
 
-  late final Hud _hud;
-  Vector2 _drag = Vector2.zero();
-  bool _swipeUsed = false;
-  double _crashTime = 0;
+  /// Pauzadan keyin ekranda turgan raqam.
+  final ValueNotifier<int> countdown = ValueNotifier(_countFrom);
+  double _countTime = 0;
 
-  AppLocalizations get _texts =>
-      lookupAppLocalizations(Locale(language.value.name));
+  late final Hud _hud;
+  final SwipeReader _swipe = SwipeReader();
+  double _crashTime = 0;
 
   int get distanceMeters => simulation.distance.floor();
 
@@ -142,13 +147,25 @@ class RunnerGame extends FlameGame with PanDetector, KeyboardEvents {
   }
 
   void pauseRun() {
-    if (phase != GamePhase.running) return;
+    if (phase != GamePhase.running && phase != GamePhase.countdown) return;
     _show(GamePhase.paused, pauseOverlay);
     audio.pauseMusic();
   }
 
   void resumeRun() {
     if (phase != GamePhase.paused) return;
+    _countTime = 0;
+    countdown.value = _countFrom;
+    _show(GamePhase.countdown, countdownOverlay);
+  }
+
+  void _count(double dt) {
+    _countTime += dt;
+    final left = _countFrom - (_countTime / _countStep).floor();
+    if (left > 0) {
+      countdown.value = left;
+      return;
+    }
     _show(GamePhase.running, runOverlay);
     audio.startMusic();
   }
@@ -157,12 +174,14 @@ class RunnerGame extends FlameGame with PanDetector, KeyboardEvents {
   void update(double dt) {
     super.update(dt);
     if (phase == GamePhase.paused) return;
+    if (phase == GamePhase.countdown) return _count(dt);
     audio.update(dt);
 
     if (phase == GamePhase.running) {
       simulation.update(dt);
       simulation.takeEvents().forEach(_handleEvent);
     } else if (phase == GamePhase.crashed) {
+      simulation.update(dt);
       _crashTime += dt;
       if (_crashTime >= _crashPause) _finishRun();
     }
@@ -191,7 +210,8 @@ class RunnerGame extends FlameGame with PanDetector, KeyboardEvents {
     _hud.show(
       visible: !onStage && phase != GamePhase.gameOver,
       coins: simulation.coins,
-      distance: _texts.meters(distanceMeters),
+      meters: distanceMeters,
+      language: language.value,
     );
   }
 
@@ -229,20 +249,28 @@ class RunnerGame extends FlameGame with PanDetector, KeyboardEvents {
 
   @override
   void onPanDown(DragDownInfo info) {
-    _drag = Vector2.zero();
-    _swipeUsed = false;
+    _swipe.start();
   }
 
   @override
   void onPanUpdate(DragUpdateInfo info) {
-    if (_swipeUsed || phase != GamePhase.running) return;
-    _drag += info.delta.global;
-    if (_drag.length < _swipeThreshold) return;
-    _swipeUsed = true;
-    if (_drag.x.abs() > _drag.y.abs()) {
-      _drag.x < 0 ? simulation.moveLeft() : simulation.moveRight();
-    } else {
-      _drag.y < 0 ? simulation.jump() : simulation.slide();
+    if (phase != GamePhase.running) return;
+    final delta = info.delta.global;
+    final direction = _swipe.move(delta.x, delta.y);
+    if (direction != null) _steer(direction);
+  }
+
+  void _steer(SwipeDirection direction) {
+    if (phase != GamePhase.running) return;
+    switch (direction) {
+      case SwipeDirection.left:
+        simulation.moveLeft();
+      case SwipeDirection.right:
+        simulation.moveRight();
+      case SwipeDirection.up:
+        simulation.jump();
+      case SwipeDirection.down:
+        simulation.slide();
     }
   }
 
@@ -254,16 +282,16 @@ class RunnerGame extends FlameGame with PanDetector, KeyboardEvents {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.keyA) {
-      simulation.moveLeft();
+      _steer(SwipeDirection.left);
     } else if (key == LogicalKeyboardKey.arrowRight ||
         key == LogicalKeyboardKey.keyD) {
-      simulation.moveRight();
+      _steer(SwipeDirection.right);
     } else if (key == LogicalKeyboardKey.arrowUp ||
         key == LogicalKeyboardKey.keyW) {
-      simulation.jump();
+      _steer(SwipeDirection.up);
     } else if (key == LogicalKeyboardKey.arrowDown ||
         key == LogicalKeyboardKey.keyS) {
-      simulation.slide();
+      _steer(SwipeDirection.down);
     } else if (key == LogicalKeyboardKey.escape) {
       phase == GamePhase.paused ? resumeRun() : pauseRun();
     } else if (key == LogicalKeyboardKey.space &&

@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subway_surf_flutter/game/config.dart';
+import 'package:subway_surf_flutter/game/track.dart';
 import 'package:subway_surf_flutter/scene/camera_path.dart';
+import 'package:subway_surf_flutter/scene/passage_models.dart';
 
 void main() {
   test("introdan yugurishga o'tishda kamera ko'chada, qahramon kadrda", () {
@@ -29,5 +31,33 @@ void main() {
         }
       }
     }
+  });
+
+  test("kamera arka tagidan tegmay o'tadi", () {
+    for (final kind in PassageKind.values) {
+      final passage = Passage(kind: kind, start: 100);
+      for (final chase in [0.0, 1.0]) {
+        for (var d = 80.0; d < passage.end + 30; d += 0.1) {
+          final view = CameraPath.at(
+            run: 1,
+            chase: chase,
+            arch: CameraPath.archBlend(d, [passage]),
+          );
+          final camera = d - view.position.z;
+          if (camera < passage.start - 0.4 || camera > passage.end + 0.4) {
+            continue;
+          }
+          // Sakraganda kamera biroz ko'tariladi, yo'lakdan 0.3 m og'adi.
+          final top = view.position.y + GameConfig.jumpHeight * 0.12;
+          expect(top + 0.3, lessThan(PassageModels.archHeight(0.3)));
+        }
+      }
+    }
+    expect(
+      CameraPath.archBlend(100 + 1.6 + 14, [
+        Passage(kind: PassageKind.gate, start: 100),
+      ]),
+      0,
+    );
   });
 }

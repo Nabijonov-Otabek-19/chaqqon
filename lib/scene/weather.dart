@@ -81,6 +81,8 @@ class Weather {
   final InstancedMesh _mesh;
   final List<_Flake> _flakes = [];
   double _time = 0;
+  final vm.Quaternion _turn = vm.Quaternion.identity();
+  final vm.Vector3 _size = vm.Vector3.zero();
 
   static double _wrap(double value, double low, double size) =>
       low + (value - low) % size;
@@ -100,15 +102,15 @@ class Weather {
           ..x = _wrap(p.x + (drift + sway * 0.5) * dt, -_width / 2, _width)
           ..y = _wrap(p.y - fall * dt, 0, _height)
           ..z = _wrap(p.z + travel, _near - _depth, _depth);
+        final size = _petals ? 0.07 + s * 0.04 : 0.025 + s * 0.035;
+        // Kadrda yuzlab zarra bor: har biriga yangi obyekt yaratilmaydi.
+        if (_petals) {
+          _turn.setAxisAngle(flake.axis, _time * (1.2 + s * 2) + s * 20);
+        }
         transforms[i].setFromTranslationRotationScale(
           p,
-          _petals
-              ? vm.Quaternion.axisAngle(
-                  vm.Vector3(s, 0.4, 1 - s)..normalize(),
-                  _time * (1.2 + s * 2) + s * 20,
-                )
-              : vm.Quaternion.identity(),
-          vm.Vector3.all(_petals ? 0.07 + s * 0.04 : 0.025 + s * 0.035),
+          _turn,
+          _size..setValues(size, size, size),
         );
       }
     }, recomputeWinding: false);
@@ -116,8 +118,10 @@ class Weather {
 }
 
 class _Flake {
-  _Flake(this.position, this.seed);
+  _Flake(this.position, this.seed)
+    : axis = vm.Vector3(seed, 0.4, 1 - seed)..normalize();
 
   final vm.Vector3 position;
   final double seed;
+  final vm.Vector3 axis;
 }

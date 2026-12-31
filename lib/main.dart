@@ -12,6 +12,7 @@ import 'scene/mesh_kit.dart';
 import 'scene/world_view.dart';
 import 'ui/character_overlay.dart';
 import 'ui/city_overlay.dart';
+import 'ui/countdown_overlay.dart';
 import 'ui/intro_overlay.dart';
 import 'ui/overlays.dart';
 import 'ui/settings_overlay.dart';
@@ -161,6 +162,8 @@ class _GameScreenState extends State<GameScreen> {
                 SettingsOverlay(game: game),
             RunnerGame.runOverlay: (_, game) => RunOverlay(game: game),
             RunnerGame.pauseOverlay: (_, game) => PauseOverlay(game: game),
+            RunnerGame.countdownOverlay: (_, game) =>
+                CountdownOverlay(game: game),
             RunnerGame.gameOverOverlay: (_, game) =>
                 GameOverOverlay(game: game),
           },

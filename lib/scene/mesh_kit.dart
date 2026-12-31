@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
+import 'model_part.dart';
 import 'sculpt.dart';
 
 /// Oddiy shakllarni bo'yab, bitta mesh'ga yig'adi.
@@ -438,6 +439,43 @@ class MeshKit {
       capStart: true,
       capEnd: true,
     );
+  }
+
+  /// Sodda ko'rinishlari ham bor qism. Juda mayda qism ([shadowFrom] dan
+  /// kichik) soya tashlamaydi: u baribir katta qism soyasiga tushadi.
+  ModelPart part(
+    Material material,
+    Detail detail, {
+    bool shadow = true,
+    double shadowFrom = 0,
+    List<double> seams = const [],
+  }) {
+    final ranges = DetailRanges.append(
+      detail,
+      positions: _positions,
+      normals: _normals,
+      indices: _indices,
+      seams: seams,
+    );
+    return ModelPart(
+      build(),
+      material,
+      ranges,
+      shadow: shadow && _largestSide >= shadowFrom,
+    );
+  }
+
+  double get _largestSide {
+    var side = 0.0;
+    for (var axis = 0; axis < 3; axis++) {
+      var low = double.infinity, high = -double.infinity;
+      for (var i = axis; i < _positions.length; i += 3) {
+        low = math.min(low, _positions[i]);
+        high = math.max(high, _positions[i]);
+      }
+      side = math.max(side, high - low);
+    }
+    return side;
   }
 
   MeshGeometry build() => MeshGeometry.fromMeshData(

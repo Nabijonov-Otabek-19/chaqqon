@@ -8,6 +8,7 @@ import '../game/config.dart';
 import '../game/track.dart';
 import 'city_theme.dart';
 import 'mesh_kit.dart';
+import 'model_part.dart';
 import 'spring_models.dart';
 import 'winter_models.dart';
 
@@ -42,7 +43,7 @@ class BazaarModels {
   static const _awningColors = [_red, _turquoise, _saffron, _cobalt];
 
   /// Bir bo'lak ko'cha: z 0 dan -[chunkLength] gacha.
-  Node chunk(int variant) {
+  List<ModelPart> chunk(int variant) {
     final random = math.Random(40 + variant);
     final settled = theme.snowy ? 1.0 : 0.0;
     final matte = MeshKit(snow: settled);
@@ -76,22 +77,16 @@ class BazaarModels {
 
     if (theme.green) SpringModels.verge(matte, wet, random);
 
-    final node = Node();
-    for (final (geometry, material) in _grounds) {
-      node.add(
-        Node(mesh: Mesh(geometry, material))
-          ..shadowCastingMode = ShadowCastingMode.off,
-      );
-    }
-    for (final (kit, material) in [
-      (matte, materials.matte),
-      (glazed, materials.glazed),
-      (glow, materials.glow),
-      (wet, materials.wet),
-    ]) {
-      if (!kit.isEmpty) node.add(Node(mesh: Mesh(kit.build(), material)));
-    }
-    return node;
+    return [
+      ..._grounds,
+      for (final (kit, material) in [
+        (matte, materials.matte),
+        (glazed, materials.glazed),
+        (glow, materials.glow),
+        (wet, materials.wet),
+      ])
+        if (!kit.isEmpty) kit.part(material, Detail.street, seams: _seams),
+    ];
   }
 
   static Color vary(Color color, math.Random random, [double amount = 0.08]) {
@@ -105,17 +100,18 @@ class BazaarModels {
     );
   }
 
+  /// Qo'shni bo'laklar ulanadigan chetlar.
+  static const _seams = [0.0, -chunkLength];
+
   /// Barcha bo'laklar bitta yer geometriyasidan foydalanadi.
-  late final List<(MeshGeometry, Material)> _grounds = [
+  late final List<ModelPart> _grounds = [
     if (theme.green) ...[
-      (_terrain(SpringModels.pathHeight, _tint), materials.sand),
-      (
-        _terrain(SpringModels.lawnHeight, SpringModels.lawnTint),
-        materials.grass,
-      ),
+      _terrain(SpringModels.pathHeight, _tint, materials.sand),
+      _terrain(SpringModels.lawnHeight, SpringModels.lawnTint, materials.grass),
     ] else
-      (
-        _terrain(sandHeight, _tint),
+      _terrain(
+        sandHeight,
+        _tint,
         theme.snowy ? materials.snow : materials.sand,
       ),
   ];
@@ -173,9 +169,10 @@ class BazaarModels {
     return Color.from(alpha: 1, red: r, green: g, blue: b);
   }
 
-  static MeshGeometry _terrain(
+  static ModelPart _terrain(
     double Function(double x, double z) height,
     Color Function(double x, double z) color,
+    Material material,
   ) {
     List<double> steps(double from, double to, int count) => [
       for (var i = 0; i <= count; i++) from + (to - from) * i / count,
@@ -189,7 +186,7 @@ class BazaarModels {
           color: color,
           tile: 4,
         ))
-        .build();
+        .part(material, Detail.ground, shadow: false, seams: _seams);
   }
 
   /// Yo'lak chegaralari: qumga yarim botgan koshin plitalar va mayda toshlar.
@@ -464,7 +461,7 @@ class BazaarModels {
     k.snow = settled;
   }
 
-  void _dome(
+  static void dome(
     MeshKit k,
     MeshKit glazed,
     vm.Vector3 base,
@@ -542,7 +539,7 @@ class BazaarModels {
       _cobalt,
       segments: 20,
     );
-    _dome(k, glazed, vm.Vector3(x, 6.1, cz), 2.15, _turquoise);
+    dome(k, glazed, vm.Vector3(x, 6.1, cz), 2.15, _turquoise);
     _minaret(k, glazed, vm.Vector3(side * (front + 0.6), 0, cz - 2.75));
   }
 
@@ -574,7 +571,7 @@ class BazaarModels {
       _cream,
       segments: 12,
     );
-    _dome(k, glazed, base + vm.Vector3(0, 10.15, 0), 0.46, _turquoise);
+    dome(k, glazed, base + vm.Vector3(0, 10.15, 0), 0.46, _turquoise);
   }
 
   /// Devor ortidagi bog': sarv daraxtlari va tut.
@@ -641,7 +638,7 @@ class BazaarModels {
   }
 
   void _gardenDome(MeshKit k, MeshKit glazed, double side, double cz) {
-    _dome(k, glazed, vm.Vector3(side * (front + 6.2), 3.4, cz), 1.9, _cobalt);
+    dome(k, glazed, vm.Vector3(side * (front + 6.2), 3.4, cz), 1.9, _cobalt);
     k.cylinder(
       vm.Vector3(side * (front + 6.2), 0, cz),
       3.4,
@@ -662,7 +659,7 @@ class BazaarModels {
         vm.Vector3(0.85, 4.6, 0.08),
         _cobalt,
       );
-      _dome(k, glazed, vm.Vector3(side * 4.3, 7.75, z), 0.62, _turquoise);
+      dome(k, glazed, vm.Vector3(side * 4.3, 7.75, z), 0.62, _turquoise);
     }
     k.box(vm.Vector3(0, 6.95, z), vm.Vector3(9.9, 1.6, 1.5), _sand);
     if (theme.green) SpringModels.gateVines(k, z);
@@ -706,8 +703,9 @@ class BazaarModels {
     }
   }
 
-  /// To'siq modeli: old tomoni z = 0 da, uzunligi -Z bo'ylab.
-  Geometry obstacle(ObstacleKind kind) {
+  /// Joyida turadigan to'siq (ot-arava alohida, `carriage.dart` da): old tomoni
+  /// z = 0 da, uzunligi -Z bo'ylab.
+  ModelPart obstacle(ObstacleKind kind) {
     final k = MeshKit(snow: theme.snowy ? 0.95 : 0);
     switch (kind) {
       case ObstacleKind.crates:
@@ -718,8 +716,10 @@ class BazaarModels {
         _cart(k);
       case ObstacleKind.wagon:
         _wagon(k);
+      case ObstacleKind.carriage:
+        throw ArgumentError.value(kind, 'kind', 'harakatlanadi');
     }
-    return k.build();
+    return k.part(materials.matte, Detail.prop);
   }
 
   void _crates(MeshKit k) {
