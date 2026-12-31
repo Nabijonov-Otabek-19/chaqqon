@@ -85,7 +85,14 @@ class BazaarModels {
         (glow, materials.glow),
         (wet, materials.wet),
       ])
-        if (!kit.isEmpty) kit.part(material, Detail.street, seams: _seams),
+        if (!kit.isEmpty)
+          kit.part(
+            material,
+            Detail.street,
+            seams: _seams,
+            slices: 3,
+            length: chunkLength,
+          ),
     ];
   }
 
@@ -106,8 +113,18 @@ class BazaarModels {
   /// Barcha bo'laklar bitta yer geometriyasidan foydalanadi.
   late final List<ModelPart> _grounds = [
     if (theme.green) ...[
-      _terrain(SpringModels.pathHeight, _tint, materials.sand),
-      _terrain(SpringModels.lawnHeight, SpringModels.lawnTint, materials.grass),
+      _terrain(
+        SpringModels.pathHeight,
+        _tint,
+        materials.sand,
+        hidden: (x, z) => SpringModels.lawnAbovePath(x, z) > 0.02,
+      ),
+      _terrain(
+        SpringModels.lawnHeight,
+        SpringModels.lawnTint,
+        materials.grass,
+        hidden: (x, z) => SpringModels.lawnAbovePath(x, z) < -0.02,
+      ),
     ] else
       _terrain(
         sandHeight,
@@ -172,8 +189,9 @@ class BazaarModels {
   static ModelPart _terrain(
     double Function(double x, double z) height,
     Color Function(double x, double z) color,
-    Material material,
-  ) {
+    Material material, {
+    bool Function(double x, double z)? hidden,
+  }) {
     List<double> steps(double from, double to, int count) => [
       for (var i = 0; i <= count; i++) from + (to - from) * i / count,
     ];
@@ -185,6 +203,7 @@ class BazaarModels {
           height: height,
           color: color,
           tile: 4,
+          hidden: hidden,
         ))
         .part(material, Detail.ground, shadow: false, seams: _seams);
   }

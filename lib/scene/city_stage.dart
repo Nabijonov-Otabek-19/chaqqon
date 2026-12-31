@@ -51,7 +51,7 @@ class CityStage {
 
   static Node _assemble(List<ModelPart> parts) {
     final node = Node();
-    node.addAll([for (final part in parts) part.node(anchor: node)]);
+    node.addAll([for (final part in parts) ...part.nodes(anchor: node)]);
     return node;
   }
 
@@ -84,9 +84,14 @@ class CityStage {
     final first = (distance / length).floor() - 2;
     for (var i = 0; i < _chunks.length; i++) {
       final index = first + i;
-      _chunks[index % _chunks.length]
+      final chunk = _chunks[index % _chunks.length]
         ..visible = i > 0 || distance < _introLength
         ..position = vm.Vector3(0, 0, distance - index * length);
+      // Yaqindagi uylar birinchi chiziladi: orqasidagi ko'cha piksellari
+      // bekorga bo'yalmaydi. Yo'ldagi narsalar (0) ulardan ham oldin.
+      for (final part in chunk.children) {
+        part.renderOrder = i + 1;
+      }
     }
 
     final used = {for (final kind in _standing) kind: 0};

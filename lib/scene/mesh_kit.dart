@@ -69,13 +69,29 @@ class MeshKit {
 
   /// Relyefli yer: [xs] va [zs] to'ridagi har nuqtaning balandligi va rangi
   /// alohida. Tekstura dunyo koordinatasi bo'yicha, har [tile] metrda takror.
+  /// [hidden]: shu nuqtani boshqa yer qatlami yopib turibdi. Butunlay yopiq
+  /// kataklar chizilmaydi.
   void terrain(
     List<double> xs,
     List<double> zs, {
     required double Function(double x, double z) height,
     required Color Function(double x, double z) color,
     required double tile,
+    bool Function(double x, double z)? hidden,
   }) {
+    // Chetida zaxira qoladi: uzoqdagi sodda ko'rinishda tirqish ochilmasin.
+    bool covered(double x0, double x1, double z0, double z1) {
+      if (hidden == null) return false;
+      for (var i = 0; i <= 5; i++) {
+        for (var j = 0; j <= 5; j++) {
+          final x = x0 - 0.2 + (x1 - x0 + 0.4) * i / 5;
+          final z = z0 + 0.3 + (z1 - z0 - 0.6) * j / 5;
+          if (!hidden(x, z)) return false;
+        }
+      }
+      return true;
+    }
+
     final base = _positions.length ~/ 3;
     const e = 0.05;
     for (final z in zs) {
@@ -93,6 +109,7 @@ class MeshKit {
     final width = xs.length;
     for (var r = 0; r + 1 < zs.length; r++) {
       for (var c = 0; c + 1 < width; c++) {
+        if (covered(xs[c], xs[c + 1], zs[r], zs[r + 1])) continue;
         final a = base + r * width + c;
         _indices.addAll([a, a + 1, a + width + 1, a, a + width + 1, a + width]);
       }
@@ -443,12 +460,15 @@ class MeshKit {
 
   /// Sodda ko'rinishlari ham bor qism. Juda mayda qism ([shadowFrom] dan
   /// kichik) soya tashlamaydi: u baribir katta qism soyasiga tushadi.
+  /// [slices]: [length] metrli model nechta kesmaga bo'linadi.
   ModelPart part(
     Material material,
     Detail detail, {
     bool shadow = true,
     double shadowFrom = 0,
     List<double> seams = const [],
+    int slices = 1,
+    double length = 0,
   }) {
     final ranges = DetailRanges.append(
       detail,
@@ -456,6 +476,8 @@ class MeshKit {
       normals: _normals,
       indices: _indices,
       seams: seams,
+      slices: slices,
+      length: length,
     );
     return ModelPart(
       build(),

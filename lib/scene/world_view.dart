@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
@@ -42,6 +43,19 @@ class WorldView {
     scene.renderQuality
       ..adaptive = true
       ..minRenderScale = 0.7;
+    // Android'da sukut bo'yicha 1: GPU har kadrdan keyin ish kutib qoladi va
+    // telefon uning chastotasini tushiradi. 2 bilan tezlik 1.6 barobar oshadi
+    // (Galaxy A56 da o'lchangan).
+    scene.maxGpuFramesInFlight = 2;
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      scene.renderQuality
+        // Android GPU'larida MSAA qimmat: qirralarni FXAA silliqlaydi.
+        ..tier = RenderQualityTier.medium
+        // To'liq o'lchamga ulgurish-ulgurmasligini sinab ko'rish har safar
+        // kadrni to'xtatadi. Bu o'lchamda farqi bilinmaydi, telefon ham
+        // kamroq qiziydi.
+        ..maxRenderScale = 0.85;
+    }
     _setUpCoins();
     _setUpSparks();
     showCity(city);

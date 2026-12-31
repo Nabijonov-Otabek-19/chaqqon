@@ -3,6 +3,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../game/city.dart';
+import 'model_part.dart';
 
 /// Shaharning ranglari, osmoni va yorug'ligi.
 class CityTheme {
@@ -146,9 +147,12 @@ class CityTheme {
         color: _vector(sunColor),
         intensity: sunPower,
         castsShadow: true,
-        shadowCascadeCount: 2,
-        shadowMaxDistance: 48,
-        shadowMapResolution: 1024,
+        // Bitta aniq xarita ikkita kichigidan arzon: har model bir marta
+        // chiziladi. Filtr ham eng yengili, chetlari silliq.
+        shadowCascadeCount: 1,
+        shadowMaxDistance: DetailRanges.shadowDistance,
+        shadowMapResolution: 2048,
+        shadowFilter: DirectionalShadowFilter.bilinearPcf,
       )
       ..environmentSettings = EnvironmentSettings(
         skybox: Skybox(sky),

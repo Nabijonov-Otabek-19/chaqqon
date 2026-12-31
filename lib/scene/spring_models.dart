@@ -48,7 +48,11 @@ abstract final class SpringModels {
   }
 
   /// Maysa: yo'lkada, ariq bo'yida va yo'laklar orasida yo'ldan baland chiqadi.
-  static double lawnHeight(double x, double z) {
+  static double lawnHeight(double x, double z) =>
+      pathHeight(x, z) + lawnAbovePath(x, z);
+
+  /// Maysa yo'ldan qancha baland. Manfiy bo'lsa, u tuproq ostida.
+  static double lawnAbovePath(double x, double z) {
     final a = x.abs();
     final ragged =
         0.06 * BazaarModels.wave(z, 7, x) +
@@ -65,7 +69,7 @@ abstract final class SpringModels {
         (1 - _step(_ditchFrom - 0.1, _ditchFrom, a));
     final walk = _step(_ditchTo, _ditchTo + 0.1, a);
     final cover = math.max(walk, math.max(strip, edge));
-    return pathHeight(x, z) - 0.05 + 0.085 * cover + 0.05 * walk;
+    return -0.05 + 0.085 * cover + 0.05 * walk;
   }
 
   static Color lawnTint(double x, double z) {
@@ -105,8 +109,8 @@ abstract final class SpringModels {
             ),
             vm.Vector3(0.1, 0.09, 0.36 + jitter(0.06)),
             BazaarModels.vary(_stone, random, 0.22),
-            segments: 11,
-            rings: 7,
+            segments: 7,
+            rings: 4,
           );
         }
       }
@@ -159,8 +163,8 @@ abstract final class SpringModels {
           random,
           0.1,
         ),
-        segments: 7,
-        rings: 5,
+        segments: 6,
+        rings: 4,
       );
   }
 
@@ -190,7 +194,7 @@ abstract final class SpringModels {
         edge: 0.12,
       );
     }
-    return sculpt.build(cell: 0.075);
+    return sculpt.build(cell: 0.13);
   }
 
   /// [kind]: 0 pushti gulli, 1 oq gulli, 2 yashil.
@@ -372,7 +376,7 @@ abstract final class SpringModels {
         0.36,
         _leafDark,
       ),
-      cell: 0.09,
+      cell: 0.12,
     );
     final count = (length / 2.1).floor();
     for (var i = 0; i < count; i++) {
@@ -402,8 +406,8 @@ abstract final class SpringModels {
             base + vm.Vector3(0.01, 0.27, 0),
             vm.Vector3(0.045, 0.06, 0.045),
             BazaarModels.vary(color, random, 0.14),
-            segments: 7,
-            rings: 5,
+            segments: 6,
+            rings: 4,
           );
       }
     }
@@ -469,7 +473,7 @@ abstract final class SpringModels {
           _leafDark,
         )
         ..blob(vm.Vector3(0, 2.05, -1.35), vm.Vector3(0.5, 0.5, 0.72), _leaf),
-      cell: 0.07,
+      cell: 0.1,
     );
     final random = math.Random(9);
     for (var i = 0; i < 120; i++) {
@@ -492,8 +496,8 @@ abstract final class SpringModels {
         center,
         vm.Vector3.all(0.075 + random.nextDouble() * 0.04),
         _flowers[i % _flowers.length],
-        segments: 7,
-        rings: 5,
+        segments: 6,
+        rings: 4,
       );
     }
   }
